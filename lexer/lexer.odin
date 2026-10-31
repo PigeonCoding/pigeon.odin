@@ -1,5 +1,7 @@
 package lexer
-// v0.5.0
+// v0.5.1
+// - v0.5.1 changelog:
+// -- fixed a bug where it would not be correct if files ended with space
 // - v0.5.0 changelog:
 // -- added token_id.custom + lexer.custom hook
 //    (proc(l: ^lexer), mutates l.token to override)
@@ -323,14 +325,19 @@ get_token :: proc(l: ^lexer) -> bool {
 	l.token.floatlit = 0
 	l.token.str = ""
 
-	if l.cursor == len(l.content) {
+	if l.cursor >= len(l.content) {
 		l.token.type = .either_end_or_failure
 		return false
 	}
 
-	for l.content[l.cursor] == ' ' || l.content[l.cursor] == '\t' {
+	for l.cursor < len(l.content) && (l.content[l.cursor] == ' ' || l.content[l.cursor] == '\t') {
 		l.cursor += 1
 		l.col += 1
+	}
+
+	if l.cursor >= len(l.content) {
+		l.token.type = .either_end_or_failure
+		return false
 	}
 
 	if b, ok := (peek_at_index(l.content, l.cursor + 1)).?;
